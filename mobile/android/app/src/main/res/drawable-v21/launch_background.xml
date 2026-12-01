@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tela mostrada pelo Android antes do Flutter desenhar: creme do DECI, para emendar com a abertura animada -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/deci_creme" />
+</layer-list>
