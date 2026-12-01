@@ -22,6 +22,7 @@ class DispositivoEncontrado {
 class EcgBle extends ChangeNotifier {
   EstadoBle estado = EstadoBle.desligado;
   String? nomeConectado;
+  String? nomeConectando; // ECG escolhido enquanto a conexão está em andamento
   String? erro;
   bool eletrodoSolto = false;
   int? versaoFirmware;
@@ -138,6 +139,9 @@ class EcgBle extends ChangeNotifier {
     _desconexaoPedida = false;
     estado = EstadoBle.conectando;
     erro = null;
+    nomeConectando = d.nome;
+    _pendente = d.device;
+    _cancelada = false;
     notifyListeners();
     try {
       // License.nonprofit: projeto de pesquisa em instituição de ensino (ver LICENSE do flutter_blue_plus)
@@ -169,11 +173,32 @@ class EcgBle extends ChangeNotifier {
       await chEcg.setNotifyValue(true);
       estado = EstadoBle.conectado;
     } catch (e) {
-      erro = 'Falha ao conectar: $e';
+      erro = _cancelada ? null : 'Falha ao conectar: $e';
       estado = EstadoBle.desligado;
       await _device?.disconnect();
       _limpar();
     }
+    _pendente = null;
+    notifyListeners();
+  }
+
+  BluetoothDevice? _pendente;
+  bool _cancelada = false;
+
+  /// Desiste da conexão em andamento (botão "Cancelar" da animação de conexão).
+  Future<void> cancelarConexao() async {
+    if (estado != EstadoBle.conectando) return;
+    _cancelada = true;
+    try {
+      await _pendente?.disconnect();
+    } catch (_) {}
+  }
+
+  /// Só para testes de interface: simula as etapas da conexão sem Bluetooth.
+  @visibleForTesting
+  void simularEstado(EstadoBle e, {String? nome}) {
+    estado = e;
+    nomeConectando = nome ?? nomeConectando;
     notifyListeners();
   }
 

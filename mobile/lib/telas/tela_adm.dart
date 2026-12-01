@@ -9,6 +9,7 @@ import '../main.dart';
 import '../ui/componentes.dart';
 import '../ui/deci_marca.dart';
 import '../ui/tema.dart';
+import '../versao.dart';
 
 class TelaAdm extends StatelessWidget {
   const TelaAdm({super.key});
@@ -131,6 +132,8 @@ class _SobreProjeto extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('DECI', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 1.5)),
               Text('Diagnóstico de Eletrocardiograma Instantâneo', style: suave),
+              SizedBox(height: 2),
+              Text('Versão $versaoApp', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Cores.destaqueEscuro)),
             ]),
           ),
         ]),

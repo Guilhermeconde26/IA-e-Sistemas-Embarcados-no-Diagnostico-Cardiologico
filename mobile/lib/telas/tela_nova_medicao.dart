@@ -8,6 +8,7 @@ import '../servicos/monitor.dart';
 import '../servicos/qualidade_sinal.dart';
 import '../ui/cabecalho.dart';
 import '../ui/componentes.dart';
+import '../ui/conexao_animada.dart';
 import '../ui/deci_marca.dart';
 import '../ui/grafico_ecg.dart';
 import '../ui/tema.dart';
@@ -57,6 +58,14 @@ class _TelaNovaMedicaoState extends State<TelaNovaMedicao> {
   Widget build(BuildContext context) {
     final s = Servicos.of(context);
     final n = _medicoes ?? s.operador.medicoesPorSessao;
+    // a animação de conexão (caixa girando, fundo desfocado) fica por cima da tela inteira
+    return Stack(children: [
+      _tela(context, s, n),
+      Positioned.fill(child: SobreposicaoConexao(ble: s.ble)),
+    ]);
+  }
+
+  Widget _tela(BuildContext context, Servicos s, int n) {
     return Scaffold(
       appBar: AppBar(title: const Text('Nova medição'), actions: const [PilulaEcg()]),
       body: ListenableBuilder(

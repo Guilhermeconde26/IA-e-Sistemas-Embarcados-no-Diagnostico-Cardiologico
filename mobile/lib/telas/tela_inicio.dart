@@ -8,6 +8,7 @@ import '../main.dart';
 import '../ui/cabecalho.dart';
 import '../ui/deci_marca.dart';
 import '../ui/tema.dart';
+import '../versao.dart';
 import 'tela_monitor.dart';
 import 'tela_nova_medicao.dart';
 import 'tela_simulador.dart';
@@ -65,6 +66,9 @@ class TelaInicio extends StatelessWidget {
                     const Text('Teste o app sem o ECG, com ritmos normais e arritmias.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: Cores.suave, fontSize: 12.5)),
+                    const SizedBox(height: 28),
+                    const Text('DECI · versão $versaoApp',
+                        style: TextStyle(color: Cores.suave, fontSize: 11.5, letterSpacing: .3)),
                   ]),
                 ),
               ),

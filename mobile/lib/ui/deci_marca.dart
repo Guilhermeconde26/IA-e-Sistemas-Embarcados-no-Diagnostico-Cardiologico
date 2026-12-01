@@ -77,10 +77,12 @@ Offset _pontoEcg(int i, double largura) {
 /// O personagem do DECI. [rosto] 0..1 (opacidade dos olhos e boca), [morph] 0..1 (vira um traçado de ECG),
 /// [larguraEcg] largura final do ECG em múltiplos da largura do blob, [brilho] liga o halo rosado.
 class MascotePainter extends CustomPainter {
-  MascotePainter({this.rosto = 1, this.morph = 0, this.larguraEcg = 2.2, this.brilho = true, this.pulso});
+  MascotePainter({this.rosto = 1, this.morph = 0, this.larguraEcg = 2.2, this.brilho = true, this.pulso, this.sono = 0, this.zz});
   final double rosto, morph, larguraEcg;
   final bool brilho;
   final double? pulso; // 0..1: posição do ponto luminoso que percorre o ECG
+  final double sono; // 0 = acordado (sorrindo), 1 = dormindo (olhos fechados, boquinha em "o")
+  final double? zz; // 0..1: fase dos "z" que sobem enquanto dorme (null = sem "z")
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -134,10 +136,11 @@ class MascotePainter extends CustomPainter {
       canvas.restore();
     }
 
-    // rosto
+    // rosto: acordado (olhos "^ ^" e sorriso) cruzando com dormindo (olhos fechados e boquinha em "o")
     final a = (rosto * (1 - m * 3)).clamp(0.0, 1.0);
-    if (a > 0) {
-      final marrom = DeciCores.marrom.withValues(alpha: a);
+    final aAcordado = a * (1 - sono), aDormindo = a * sono;
+    if (aAcordado > 0) {
+      final marrom = DeciCores.marrom.withValues(alpha: aAcordado);
       final olho = Paint()
         ..color = marrom
         ..style = PaintingStyle.stroke
@@ -161,7 +164,7 @@ class MascotePainter extends CustomPainter {
       canvas.clipPath(boca);
       canvas.drawOval(
         Rect.fromCenter(center: aTela(const Offset(0.4935, 0.69)), width: w * 0.16, height: h * 0.09),
-        Paint()..color = DeciCores.lingua.withValues(alpha: a),
+        Paint()..color = DeciCores.lingua.withValues(alpha: aAcordado),
       );
       canvas.restore();
       canvas.drawPath(
@@ -172,6 +175,51 @@ class MascotePainter extends CustomPainter {
           ..strokeWidth = h * 0.028
           ..strokeJoin = StrokeJoin.round,
       );
+    }
+    if (aDormindo > 0) {
+      final marrom = DeciCores.marrom.withValues(alpha: aDormindo);
+      final palpebra = Paint()
+        ..color = marrom
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = h * 0.04
+        ..strokeCap = StrokeCap.round;
+      // olhos fechados: arcos para baixo, achatados
+      for (final cx in [0.31, 0.677]) {
+        final c = aTela(Offset(cx, 0.49));
+        canvas.drawArc(Rect.fromCenter(center: c, width: w * 0.18, height: h * 0.1), math.pi * 0.1, math.pi * 0.8, false, palpebra);
+      }
+      // bochechas rosadas
+      for (final cx in [0.2, 0.79]) {
+        canvas.drawOval(Rect.fromCenter(center: aTela(Offset(cx, 0.6)), width: w * 0.12, height: h * 0.06),
+            Paint()..color = DeciCores.coral.withValues(alpha: 0.35 * aDormindo));
+      }
+      // boquinha em "o" de quem ronca
+      canvas.drawOval(Rect.fromCenter(center: aTela(const Offset(0.4935, 0.65)), width: w * 0.075, height: h * 0.08),
+          Paint()..color = marrom);
+    }
+    // "z z z" subindo e sumindo acima da cabeça, à direita
+    if (zz != null && aDormindo > 0) {
+      for (var k = 0; k < 3; k++) {
+        final f = (zz! + k / 3) % 1.0;
+        final alfa = math.sin(f * math.pi) * aDormindo;
+        final pos = aTela(Offset(0.86 + 0.3 * f, 0.16 - 0.4 * f));
+        // "z" desenhado com traços (não depende de fonte)
+        final t = h * (0.13 + 0.1 * f);
+        final z = Path()
+          ..moveTo(pos.dx - t / 2, pos.dy - t / 2)
+          ..lineTo(pos.dx + t / 2, pos.dy - t / 2)
+          ..lineTo(pos.dx - t / 2, pos.dy + t / 2)
+          ..lineTo(pos.dx + t / 2, pos.dy + t / 2);
+        canvas.drawPath(
+          z,
+          Paint()
+            ..color = DeciCores.marrom.withValues(alpha: 0.7 * alfa)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = math.max(1.2, h * 0.04)
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round,
+        );
+      }
     }
 
     // ponto luminoso percorrendo o ECG, como num monitor
@@ -187,7 +235,12 @@ class MascotePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant MascotePainter old) =>
-      old.rosto != rosto || old.morph != morph || old.pulso != pulso || old.larguraEcg != larguraEcg;
+      old.rosto != rosto ||
+      old.morph != morph ||
+      old.pulso != pulso ||
+      old.larguraEcg != larguraEcg ||
+      old.sono != sono ||
+      old.zz != zz;
 }
 
 class Mascote extends StatelessWidget {
@@ -197,6 +250,68 @@ class Mascote extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
       width: tamanho, height: tamanho / 1.074, child: CustomPaint(painter: MascotePainter(brilho: brilho)));
+}
+
+/// O personagem que dorme quando [dormindo] (respira devagar e solta "z z z") e acorda sorrindo.
+class MascoteSonolento extends StatefulWidget {
+  const MascoteSonolento({super.key, required this.dormindo, this.tamanho = 120, this.brilho = true});
+  final bool dormindo;
+  final double tamanho;
+  final bool brilho;
+  @override
+  State<MascoteSonolento> createState() => _MascoteSonolentoState();
+}
+
+class _MascoteSonolentoState extends State<MascoteSonolento> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 3200));
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.dormindo) _c.repeat();
+  }
+
+  @override
+  void didUpdateWidget(MascoteSonolento old) {
+    super.didUpdateWidget(old);
+    if (widget.dormindo && !_c.isAnimating) _c.repeat();
+    if (!widget.dormindo && _c.isAnimating) _c.stop();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: widget.dormindo ? 'DECI dormindo: ECG desconectado' : 'DECI acordado: ECG conectado',
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: widget.dormindo ? 1 : 0),
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeInOut,
+          builder: (context, sono, _) => AnimatedBuilder(
+            animation: _c,
+            builder: (context, _) {
+              // respiração: incha e desincha devagar enquanto dorme
+              final resp = math.sin(_c.value * 2 * math.pi) * 0.035 * sono;
+              return Transform.scale(
+                scaleX: 1 + resp,
+                scaleY: 1 - resp * 0.6,
+                alignment: Alignment.bottomCenter,
+                child: SizedBox(
+                  width: widget.tamanho,
+                  height: widget.tamanho / 1.074,
+                  child: CustomPaint(
+                    painter: MascotePainter(brilho: widget.brilho, sono: sono, zz: sono > 0 ? _c.value : null),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      );
 }
 
 // ------------------------------------------------------------------ ícones

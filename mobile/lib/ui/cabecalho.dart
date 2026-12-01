@@ -7,18 +7,26 @@ import '../servicos/monitor.dart';
 import 'deci_marca.dart';
 import 'tema.dart';
 
+/// Personagem + nome no topo. O personagem dorme enquanto o ESP não está conectado e acorda ao conectar.
 class MarcaDeci extends StatelessWidget {
   const MarcaDeci({super.key});
   @override
-  Widget build(BuildContext context) => const Row(mainAxisSize: MainAxisSize.min, children: [
-        Mascote(tamanho: 38, brilho: false),
-        SizedBox(width: 10),
-        Flexible(
-          child: Text('DECI',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 1.5, color: Cores.texto),
-              overflow: TextOverflow.fade, softWrap: false),
-        ),
-      ]);
+  Widget build(BuildContext context) {
+    final ble = Servicos.of(context).ble;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      ListenableBuilder(
+        listenable: ble,
+        builder: (context, _) => MascoteSonolento(tamanho: 38, brilho: false, dormindo: !ble.conectado),
+      ),
+      // espaço para os "z z z" subirem sem encostar no nome
+      const SizedBox(width: 16),
+      const Flexible(
+        child: Text('DECI',
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 1.5, color: Cores.texto),
+            overflow: TextOverflow.fade, softWrap: false),
+      ),
+    ]);
+  }
 }
 
 /// Indicador do ECG no topo: rosa = recebendo sinal do ESP, âmbar = simulador, cinza = desconectado.

@@ -128,6 +128,14 @@ void main() {
     await tester.tap(find.text('Iniciar ECG'));
     await _esperar(tester);
     await _foto(tester, 'tela_4_nova_medicao');
+    // animação de conexão (sem Bluetooth: só o estado)
+    s.ble.simularEstado(EstadoBle.conectando, nome: 'IC-ECG-3F2A');
+    await tester.pump(const Duration(milliseconds: 700));
+    await _foto(tester, 'tela_4a_conectando');
+    await tester.pump(const Duration(milliseconds: 650));
+    await _foto(tester, 'tela_4a_conectando_2');
+    s.ble.simularEstado(EstadoBle.desligado);
+    await tester.pump(const Duration(milliseconds: 500));
     s.monitor.iniciarSimulador(ritmo: Ritmo.extrassistolesV);
     await tester.pump();
     await _passar(tester, 6);
